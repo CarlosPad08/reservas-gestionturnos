@@ -6,7 +6,13 @@
 Este documento describe la arquitectura inicial del sistema de reservas y gestión de turnos para servicios locales, incluyendo requisitos funcionales, requisitos de calidad y restricciones clave que deben ser consideradas en el diseño del software.
 
 **Equipo:** _Equipo de Desarrollo 3_  
-**Integrantes:** _[Completar con los nombres de los 5 integrantes]_  
+**Integrantes:**
+- Andres Rojas
+- Carlos Padilla
+- Carlos Gutiérrez
+- Jersson Gutiérrez
+- Juan Camilo Gutierrez
+
 **Fecha:** _22/09/2025_  
 
 ---
