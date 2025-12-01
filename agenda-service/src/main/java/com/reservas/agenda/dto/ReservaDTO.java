@@ -10,6 +10,8 @@ public class ReservaDTO {
     private Long servicioId;
     private String servicioNombre;
     private String clienteNombre;
+    private String clienteEmail;
+    private String codigo;
     private LocalDateTime inicio;
     private Integer duracionMinutos;
     private String estado;

@@ -19,10 +19,14 @@ public class ReservaService {
 
     private final ReservaRepository reservaRepository;
     private final ServicioRepository servicioRepository;
+    private final EventPublisher eventPublisher;
 
-    public ReservaService(ReservaRepository reservaRepository, ServicioRepository servicioRepository) {
+    public ReservaService(ReservaRepository reservaRepository, 
+                         ServicioRepository servicioRepository,
+                         EventPublisher eventPublisher) {
         this.reservaRepository = reservaRepository;
         this.servicioRepository = servicioRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     public ReservaDTO toDto(Reserva r) {
@@ -31,6 +35,8 @@ public class ReservaService {
         d.setServicioId(r.getServicio().getId());
         d.setServicioNombre(r.getServicio().getNombre());
         d.setClienteNombre(r.getClienteNombre());
+        d.setClienteEmail(r.getClienteEmail());
+        d.setCodigo(r.getCodigo());
         d.setInicio(r.getInicio());
         d.setDuracionMinutos(r.getDuracionMinutos());
         d.setEstado(r.getEstado().name());
@@ -63,11 +69,22 @@ public class ReservaService {
         Reserva r = new Reserva();
         r.setServicio(servicio);
         r.setClienteNombre(request.getClienteNombre());
+        r.setClienteEmail(request.getClienteEmail());
         r.setInicio(inicio);
         r.setDuracionMinutos(duracion);
         r.setEstado(com.reservas.agenda.model.EstadoReserva.PENDIENTE);
+        r.setCodigo(generarCodigo());
 
         Reserva saved = reservaRepository.save(r);
+        
+        // Publicar evento a RabbitMQ
+        eventPublisher.publicarReservaCreada(
+            saved, 
+            servicio, 
+            request.getClienteEmail(), 
+            request.getClienteNombre()
+        );
+        
         return toDto(saved);
     }
 
@@ -85,8 +102,26 @@ public class ReservaService {
 
     @Transactional
     public void cancelarReserva(Long id) {
-        Reserva r = reservaRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Reserva no encontrada"));
+        Reserva r = reservaRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Reserva no encontrada"));
+        
         r.setEstado(com.reservas.agenda.model.EstadoReserva.CANCELADA);
-        reservaRepository.save(r);
+        Reserva saved = reservaRepository.save(r);
+        
+        // Publicar evento de cancelación
+        eventPublisher.publicarReservaCancelada(
+            saved,
+            r.getServicio(),
+            r.getClienteEmail(),
+            r.getClienteNombre(),
+            "Cancelación solicitada por el usuario"
+        );
+    }
+    
+    /**
+     * Genera un código único para la reserva
+     */
+    private String generarCodigo() {
+        return "RES-" + System.currentTimeMillis();
     }
 }

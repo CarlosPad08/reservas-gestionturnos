@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bienvenido</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .header {
+            background-color: #673AB7;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .content {
+            padding: 30px;
+        }
+        .welcome-box {
+            background-color: #EDE7F6;
+            border-left: 4px solid #673AB7;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .features {
+            list-style: none;
+            padding: 0;
+        }
+        .features li {
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .features li:before {
+            content: "✓ ";
+            color: #673AB7;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .footer {
+            background-color: #f4f4f4;
+            padding: 20px;
+            text-align: center;
+            font-size: 12px;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>¡Bienvenido!</h1>
+        </div>
+        <div class="content">
+            <p>Hola <strong th:text="${nombreCompleto}">Usuario</strong>,</p>
+            <p>¡Gracias por registrarte en nuestro Sistema de Reservas y Gestión de Turnos!</p>
+            
+            <div class="welcome-box">
+                <h2>Tu cuenta ha sido creada exitosamente</h2>
+                <p>Email: <strong th:text="${email}">email@example.com</strong></p>
+                <p>Rol: <strong th:text="${rol}">CLIENTE</strong></p>
+            </div>
+
+            <p>Con tu cuenta ahora puedes:</p>
+            <ul class="features">
+                <li>Reservar servicios de forma rápida y sencilla</li>
+                <li>Ver y gestionar tus reservas</li>
+                <li>Recibir recordatorios automáticos</li>
+                <li>Realizar pagos seguros</li>
+                <li>Acceder a tu historial de servicios</li>
+            </ul>
+
+            <p>¡Esperamos que disfrutes de nuestros servicios!</p>
+        </div>
+        <div class="footer">
+            <p>Sistema de Reservas y Gestión de Turnos</p>
+            <p>Este es un correo automático, por favor no responder.</p>
+        </div>
+    </div>
+</body>
+</html>

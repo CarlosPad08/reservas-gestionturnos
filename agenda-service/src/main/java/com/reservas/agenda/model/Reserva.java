@@ -23,6 +23,9 @@ public class Reserva {
     @Column(nullable = false, length = 100)
     private String clienteNombre;
 
+    @Column(nullable = false, length = 150)
+    private String clienteEmail;
+
     @Column(nullable = false)
     private LocalDateTime inicio;
 
@@ -33,6 +36,18 @@ public class Reserva {
     @Column(nullable = false, length = 20)
     private EstadoReserva estado = EstadoReserva.PENDIENTE;
 
+    @Column(unique = true, length = 20)
+    private String codigo;
+
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    // Método helper para compatibilidad
+    public LocalDateTime getFechaHora() {
+        return inicio;
+    }
+
+    public void setFechaHora(LocalDateTime fechaHora) {
+        this.inicio = fechaHora;
+    }
 }
