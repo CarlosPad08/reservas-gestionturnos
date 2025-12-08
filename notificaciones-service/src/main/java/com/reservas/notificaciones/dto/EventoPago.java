@@ -28,5 +28,7 @@ public class EventoPago {
         private String metodoPago;
         private String servicioNombre;
         private LocalDateTime fechaReserva;
+        private String referenciaPago;
+        private String motivoReembolso;
     }
 }

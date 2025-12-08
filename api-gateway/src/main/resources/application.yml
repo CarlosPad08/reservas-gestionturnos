@@ -15,15 +15,13 @@ spring:
           uri: lb://AUTH-SERVICE
           predicates:
             - Path=/api/auth/**
-          filters:
-            - StripPrefix=1
-            
+          
         - id: agenda-service
           uri: lb://AGENDA-SERVICE
           predicates:
             - Path=/api/agenda/**
           filters:
-            - StripPrefix=1
+            - RewritePath=/api/agenda/(?<path>.*), /api/\k<path>
             - name: CircuitBreaker
               args:
                 name: agendaCircuitBreaker
@@ -34,7 +32,7 @@ spring:
           predicates:
             - Path=/api/pagos/**
           filters:
-            - StripPrefix=1
+            - RewritePath=/api/pagos/(?<path>.*), /api/\k<path>
             - name: CircuitBreaker
               args:
                 name: pagosCircuitBreaker
@@ -45,26 +43,19 @@ spring:
           predicates:
             - Path=/api/notificaciones/**
           filters:
-            - StripPrefix=1
+            - RewritePath=/api/notificaciones/(?<path>.*), /api/\k<path>
 
-      default-filters:
-        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
-        
-      globalcors:
-        cors-configurations:
-          '[/**]':
-            allowedOrigins: "*"
-            allowedMethods:
-              - GET
-              - POST
-              - PUT
-              - DELETE
-              - OPTIONS
-            allowedHeaders: "*"
-            
-  redis:
-    host: ${REDIS_HOST:localhost}
-    port: ${REDIS_PORT:6379}
+# Configuración JWT
+jwt:
+  secret: ${JWT_SECRET:default_secret_change_in_production}
+  expiration: 86400000
+  header: Authorization
+  prefix: "Bearer "
+  public-paths:
+    - /api/auth/login
+    - /api/auth/register
+    - /actuator/**
+    - /fallback/**
 
 eureka:
   client:

@@ -38,7 +38,8 @@ public class AuthService {
         usuario.setUsername(request.getUsername());
         usuario.setEmail(request.getEmail());
         usuario.setPassword(passwordEncoder.encode(request.getPassword()));
-        usuario.setRol(request.getRol());
+        // Si no se proporciona rol, usar CLIENTE por defecto
+        usuario.setRol(request.getRol() != null ? request.getRol() : com.reservas.auth.model.Rol.CLIENTE);
         usuario.setActivo(true);
         
         // Guardar

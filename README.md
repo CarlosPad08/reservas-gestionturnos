@@ -1,431 +1,309 @@
-# 🗓️ Sistema de Reservas y Gestión de Turnos
+# 🚀 Sistema de Gestión de Reservas y Turnos
 
-[![Java](https://img.shields.io/badge/Java-17+-orange.svg)](https://openjdk.java.net/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2+-brightgreen.svg)](https://spring.io/projects/spring-boot)
-[![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://www.docker.com/)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+Sistema de microservicios completo con Spring Boot, API Gateway, JWT, RabbitMQ y notificaciones por email.
 
-Sistema moderno de gestión de turnos y reservas para servicios locales (gimnasios, consultorios médicos, barberías, salones de belleza, coworkings), construido con arquitectura de microservicios.
+## 📋 Requisitos Previos
 
-## 📋 Tabla de Contenidos
-
-- [Descripción](#-descripción)
-- [Características](#-características)
-- [Arquitectura](#-arquitectura)
-- [Tecnologías](#-tecnologías)
-- [Requisitos Previos](#-requisitos-previos)
-- [Instalación](#-instalación)
-- [Configuración](#-configuración)
-- [Uso](#-uso)
-- [Microservicios](#-microservicios)
-- [API Documentation](#-api-documentation)
-- [Documentación](#-documentación)
-- [Contribuir](#-contribuir)
-- [Licencia](#-licencia)
-
-## 🎯 Descripción
-
-Este proyecto soluciona el problema del manejo manual de turnos y reservas en negocios locales, donde tradicionalmente se utilizan libretas, llamadas telefónicas o WhatsApp, generando pérdidas de tiempo y confusiones.
-
-**Solución propuesta:** Una aplicación web moderna que permite:
-- A los clientes: reservar citas en línea, recibir notificaciones y realizar pagos anticipados
-- A los administradores: gestionar disponibilidad de horarios, recursos y estadísticas del negocio
-
-## ✨ Características
-
-### Funcionales
-- ✅ **Gestión de usuarios**: Roles diferenciados (clientes, empleados, administradores)
-- ✅ **Agenda de turnos**: Visualización de calendarios y horarios disponibles
-- ✅ **Reservas en línea**: Creación, modificación y cancelación de citas
-- ✅ **Pagos anticipados**: Integración con pasarela de pagos (Stripe/MercadoPago)
-- ✅ **Notificaciones**: Confirmaciones y recordatorios automáticos
-- ✅ **Panel administrativo**: Estadísticas de uso, ingresos y cancelaciones
-- ✅ **Cache inteligente**: Redis para optimizar consultas frecuentes
-
-### No Funcionales
-- 🚀 **Disponibilidad**: Sistema 24/7 con tolerancia a fallos
-- 📈 **Escalabilidad**: Arquitectura de microservicios
-- 🔒 **Seguridad**: Autenticación JWT y cifrado de datos sensibles
-- 📱 **Usabilidad**: Interfaz responsive adaptable a móviles
-- ⚡ **Rendimiento**: Respuesta < 300ms en consultas de agenda
+- Java 17+
+- Maven 3.8+
+- RabbitMQ corriendo en localhost:5672
+- Redis corriendo en localhost:6379 (opcional, para rate limiting)
+- gnome-terminal (para los scripts de inicio automático)
 
 ## 🏗️ Arquitectura
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                        API Gateway                           │
-│                     (Spring Cloud Gateway)                   │
-└─────────────────────┬───────────────────────────────────────┘
-                      │
-        ┌─────────────┼─────────────┬──────────────┐
-        │             │             │              │
-┌───────▼──────┐ ┌───▼──────┐ ┌───▼──────┐ ┌────▼─────┐
-│   Auth       │ │  Agenda  │ │  Pagos   │ │Notif.    │
-│  Service     │ │  Service │ │  Service │ │Service   │
-└───────┬──────┘ └───┬──────┘ └───┬──────┘ └────┬─────┘
-        │            │            │              │
-        └────────────┴────────────┴──────────────┘
-                      │
-        ┌─────────────┼─────────────┬──────────────┐
-        │             │             │              │
-   ┌────▼────┐   ┌───▼────┐   ┌───▼──────┐  ┌───▼──────┐
-   │ SQLite  │   │ Redis  │   │ RabbitMQ │  │  Stripe  │
-   │   DB    │   │ Cache  │   │  Queue   │  │    API   │
-   └─────────┘   └────────┘   └──────────┘  └──────────┘
+┌─────────────────┐
+│   API Gateway   │ :8080  ← Punto de entrada único
+└────────┬────────┘
+         │
+    ┌────┴────┐
+    │  Eureka │ :8761  ← Service Discovery
+    └────┬────┘
+         │
+    ┌────┴──────────────────────────────┐
+    │                                   │
+┌───┴───┐  ┌────────┐  ┌───────┐  ┌─────────────┐
+│ Auth  │  │ Agenda │  │ Pagos │  │Notificaciones│
+│ :8081 │  │ :8082  │  │ :8083 │  │    :8084     │
+└───────┘  └────────┘  └───────┘  └──────┬──────┘
+                                          │
+                                    ┌─────┴──────┐
+                                    │  RabbitMQ  │
+                                    └────────────┘
 ```
 
-### Patrón de Arquitectura
-- **API Gateway**: Punto único de entrada para todos los servicios
-- **Service Discovery**: Eureka para registro y descubrimiento de servicios
-- **Circuit Breaker**: Resilience4j para manejo de fallos
-- **Event-Driven**: RabbitMQ para comunicación asíncrona
-- **CQRS**: Separación de lectura/escritura en servicios críticos
+## 🎯 Microservicios
 
-## 🛠️ Tecnologías
+| Servicio | Puerto | Descripción |
+|----------|--------|-------------|
+| **Eureka Server** | 8761 | Service Discovery y registro de servicios |
+| **API Gateway** | 8080 | Puerta de entrada única, JWT, circuit breaker |
+| **Auth Service** | 8081 | Autenticación y autorización |
+| **Agenda Service** | 8082 | Gestión de servicios y reservas |
+| **Pagos Service** | 8083 | Procesamiento de pagos y reembolsos |
+| **Notificaciones Service** | 8084 | Envío de emails vía Gmail SMTP |
 
-### Backend
-- **Java 17+**: Lenguaje principal
-- **Spring Boot 3.2+**: Framework base
-- **Spring Cloud**: Gateway, Eureka, Config Server
-- **Spring Security + JWT**: Autenticación y autorización
-- **Spring Data JPA**: ORM para bases de datos
-- **Maven**: Gestión de dependencias
+## 🚀 Inicio Rápido
 
-### Bases de Datos y Mensajería
-- **SQLite**: Base de datos principal (ligera y portable)
-- **Redis**: Cache distribuida
-- **RabbitMQ**: Message broker para eventos
+### Opción 1: Inicio Automático (Recomendado)
 
-### Integrations
-- **Stripe API**: Pasarela de pagos (sandbox)
-- **JavaMail**: Envío de notificaciones por email
-
-### DevOps
-- **Docker & Docker Compose**: Containerización
-- **GitHub Actions**: CI/CD (opcional)
-
-### Documentación
-- **Swagger/OpenAPI**: Documentación de APIs
-- **Javadoc**: Documentación de código
-
-## 📦 Requisitos Previos
-
-- **Java Development Kit (JDK) 17+**
-  ```bash
-  java -version
-  ```
-
-- **Maven 3.8+**
-  ```bash
-  mvn -version
-  ```
-
-- **Docker & Docker Compose**
-  ```bash
-  docker --version
-  docker-compose --version
-  ```
-
-- **Git**
-  ```bash
-  git --version
-  ```
-
-## 🚀 Instalación
-
-### 1. Clonar el repositorio
 ```bash
-git clone https://github.com/CarlosPad08/reservas-gestionturnos.git
-cd reservas-gestionturnos
+# 1. Detener cualquier servicio previo
+./detener-servicios.sh
+
+# 2. Iniciar todos los servicios en terminales separadas
+./iniciar-servicios.sh
+
+# 3. Esperar 30-40 segundos a que todos se registren en Eureka
+
+# 4. Ejecutar el test interactivo
+./test-interactivo.sh
 ```
 
-### 2. Configurar variables de entorno
-```bash
-cp .env.example .env
-# Editar .env con tus configuraciones
-```
+### Opción 2: Inicio Manual (Terminal por terminal)
 
-### 3. Levantar la infraestructura con Docker Compose
-```bash
-docker-compose up -d
-```
+Abre **6 terminales separadas** y ejecuta en cada una:
 
-### 4. Compilar los microservicios
+**Terminal 1 - Eureka Server:**
 ```bash
-mvn clean install
-```
-
-### 5. Ejecutar los servicios
-
-**Opción A: Con Docker (Recomendado)**
-```bash
-docker-compose up --build
-```
-
-**Opción B: Manualmente**
-```bash
-# Terminal 1 - Eureka Server
 cd eureka-server
 mvn spring-boot:run
+```
 
-# Terminal 2 - API Gateway
-cd api-gateway
-mvn spring-boot:run
-
-# Terminal 3 - Auth Service
+**Terminal 2 - Auth Service:**
+```bash
 cd auth-service
 mvn spring-boot:run
+```
 
-# Terminal 4 - Agenda Service
+**Terminal 3 - Agenda Service:**
+```bash
 cd agenda-service
 mvn spring-boot:run
+```
 
-# Terminal 5 - Pagos Service
+**Terminal 4 - Pagos Service:**
+```bash
 cd pagos-service
 mvn spring-boot:run
+```
 
-# Terminal 6 - Notificaciones Service
+**Terminal 5 - Notificaciones Service:**
+```bash
 cd notificaciones-service
 mvn spring-boot:run
 ```
 
-## ⚙️ Configuración
-
-### Variables de Entorno
-
-Crear archivo `.env` en la raíz del proyecto:
-
-```env
-# Database
-DB_PATH=./data/reservas.db
-
-# Redis
-REDIS_HOST=localhost
-REDIS_PORT=6379
-
-# RabbitMQ
-RABBITMQ_HOST=localhost
-RABBITMQ_PORT=5672
-RABBITMQ_USER=guest
-RABBITMQ_PASSWORD=guest
-
-# JWT
-JWT_SECRET=tu_clave_secreta_aqui_cambiar_en_produccion
-JWT_EXPIRATION=86400000
-
-# Stripe
-STRIPE_API_KEY=sk_test_tu_clave_de_prueba
-STRIPE_WEBHOOK_SECRET=whsec_tu_webhook_secret
-
-# Email
-MAIL_HOST=smtp.gmail.com
-MAIL_PORT=587
-MAIL_USERNAME=tu_email@gmail.com
-MAIL_PASSWORD=tu_password_de_aplicacion
-
-# Ports
-EUREKA_PORT=8761
-GATEWAY_PORT=8080
-AUTH_PORT=8081
-AGENDA_PORT=8082
-PAGOS_PORT=8083
-NOTIFICACIONES_PORT=8084
+**Terminal 6 - API Gateway:**
+```bash
+cd api-gateway
+mvn spring-boot:run
 ```
 
-### Configuración de Stripe
+## 🧪 Testing
 
-1. Crear cuenta en [Stripe](https://dashboard.stripe.com/register)
-2. Obtener las claves de API en modo test
-3. Configurar webhook endpoint: `http://localhost:8080/api/pagos/webhook`
+### Test Interactivo (Con inputs del usuario)
 
-## 💻 Uso
+```bash
+./test-interactivo.sh
+```
 
-### Acceder a los Servicios
+Este script te pedirá:
+- Username (sin espacios)
+- Password
+- Email
+- Nombre completo
+- Rol (CLIENTE, EMPLEADO, ADMIN)
+- Fecha y hora de la reserva
+- Método de pago
+- Opción de solicitar reembolso
 
-- **API Gateway**: http://localhost:8080
-- **Eureka Dashboard**: http://localhost:8761
-- **Swagger UI**: http://localhost:8080/swagger-ui.html
-- **RabbitMQ Management**: http://localhost:15672 (guest/guest)
+### Test Automatizado
 
-### Endpoints Principales
+```bash
+./test-flujo-completo.sh
+```
+
+Ejecuta todo el flujo automáticamente sin interacción.
+
+## 🔍 Verificación de Servicios
+
+### Ver servicios registrados en Eureka:
+```bash
+curl http://localhost:8761/eureka/apps | grep "<app>"
+```
+
+### Health checks individuales:
+```bash
+curl http://localhost:8761/actuator/health  # Eureka
+curl http://localhost:8080/actuator/health  # Gateway
+curl http://localhost:8081/actuator/health  # Auth
+curl http://localhost:8082/actuator/health  # Agenda
+curl http://localhost:8083/actuator/health  # Pagos
+curl http://localhost:8084/actuator/health  # Notificaciones
+```
+
+## 📡 Endpoints Principales
+
+### A través del API Gateway (puerto 8080)
 
 #### Autenticación
 ```bash
-# Registro de usuario
+# Registro
 POST http://localhost:8080/api/auth/register
 {
-  "username": "usuario",
-  "email": "usuario@example.com",
+  "username": "usuario1",
   "password": "password123",
-  "role": "CLIENTE"
+  "email": "usuario1@example.com",
+  "rol": "CLIENTE"
 }
 
 # Login
 POST http://localhost:8080/api/auth/login
 {
-  "username": "usuario",
+  "username": "usuario1",
   "password": "password123"
 }
 ```
 
-#### Agenda
+#### Servicios (requiere JWT)
 ```bash
-# Obtener horarios disponibles
-GET http://localhost:8080/api/agenda/disponibilidad?fecha=2025-11-15&servicio=corte
+# Listar servicios
+GET http://localhost:8080/api/agenda/servicios
+Authorization: Bearer <token>
 
+# Crear servicio (ADMIN/EMPLEADO)
+POST http://localhost:8080/api/agenda/servicios
+Authorization: Bearer <token>
+{
+  "nombre": "Corte de Cabello",
+  "descripcion": "Corte profesional",
+  "duracionMinutos": 45,
+  "precio": 25.00
+}
+```
+
+#### Reservas (requiere JWT)
+```bash
 # Crear reserva
 POST http://localhost:8080/api/agenda/reservas
-Authorization: Bearer {token}
+Authorization: Bearer <token>
 {
   "servicioId": 1,
-  "fecha": "2025-11-15",
-  "hora": "10:00",
-  "clienteId": 1
+  "clienteNombre": "Juan Pérez",
+  "clienteEmail": "juan@example.com",
+  "inicio": "2025-12-10T14:00:00"
 }
+
+# Listar reservas
+GET http://localhost:8080/api/agenda/reservas
+Authorization: Bearer <token>
 ```
 
-#### Pagos
+#### Pagos (requiere JWT - ADMIN/EMPLEADO)
 ```bash
-# Crear intención de pago
-POST http://localhost:8080/api/pagos/crear
-Authorization: Bearer {token}
+# Procesar pago
+POST http://localhost:8080/api/pagos/procesar
+Authorization: Bearer <token>
 {
   "reservaId": 1,
-  "monto": 2500,
-  "moneda": "ARS"
+  "monto": 25.00,
+  "metodoPago": "TARJETA_CREDITO",
+  "clienteEmail": "juan@example.com",
+  "clienteNombre": "Juan Pérez",
+  "descripcion": "Pago reserva RES-123"
+}
+
+# Procesar reembolso
+POST http://localhost:8080/api/pagos/reembolso
+Authorization: Bearer <token>
+{
+  "pagoId": 1,
+  "motivo": "Cliente canceló"
 }
 ```
 
-## 🔧 Microservicios
+## 🔐 Roles y Permisos
 
-### 1. **eureka-server** (Puerto 8761)
-Service Discovery - Registro y descubrimiento de microservicios
+- **ADMIN**: Acceso total, incluye estadísticas
+- **EMPLEADO**: Puede gestionar servicios, reservas y pagos
+- **CLIENTE**: Puede ver servicios y consultar notificaciones
 
-### 2. **api-gateway** (Puerto 8080)
-Gateway - Punto único de entrada, enrutamiento y load balancing
+## 📧 Notificaciones por Email
 
-### 3. **auth-service** (Puerto 8081)
-Autenticación y autorización
-- Registro y login de usuarios
-- Generación y validación de JWT
-- Gestión de roles y permisos
+El sistema envía automáticamente emails para:
+- ✅ Confirmación de registro (bienvenida)
+- ✅ Confirmación de reserva
+- ✅ Cancelación de reserva
+- ✅ Confirmación de pago
+- ✅ Confirmación de reembolso
 
-### 4. **agenda-service** (Puerto 8082)
-Gestión de turnos y reservas
-- CRUD de servicios ofrecidos
-- Disponibilidad de horarios
-- Creación y gestión de reservas
-- Cache con Redis
+**Email de prueba configurado:** gestinfermin@gmail.com
 
-### 5. **pagos-service** (Puerto 8083)
-Procesamiento de pagos
-- Integración con Stripe
-- Gestión de transacciones
-- Webhooks de confirmación
-
-### 6. **notificaciones-service** (Puerto 8084)
-Envío de notificaciones
-- Email de confirmación
-- Recordatorios automáticos
-- Notificaciones de cambios
-
-## 📚 API Documentation
-
-La documentación completa de las APIs está disponible en:
-
-- **Swagger UI**: http://localhost:8080/swagger-ui.html
-- **OpenAPI JSON**: http://localhost:8080/v3/api-docs
-
-También puedes importar la colección de Postman disponible en `/docs/postman/`.
-
-## 📖 Documentación
-
-- [Arquitectura del Sistema](docs/ARCHITECTURE.md)
-- [Guía de Despliegue](docs/DEPLOYMENT.md)
-- [Manual de Usuario](docs/USER_MANUAL.md)
-- [Guía de Contribución](CONTRIBUTING.md)
-- [Changelog](CHANGELOG.md)
-
-## 🧪 Testing
+## 🛑 Detener Servicios
 
 ```bash
-# Ejecutar todos los tests
-mvn test
+# Detener todos los servicios
+./detener-servicios.sh
 
-# Tests de un microservicio específico
-cd auth-service
-mvn test
-
-# Tests de integración
-mvn verify
-
-# Coverage report
-mvn jacoco:report
+# O manualmente
+pkill -f "eureka-server|api-gateway|auth-service|agenda-service|pagos-service|notificaciones-service"
 ```
+
+## 📝 Logs
+
+Los logs se guardan en:
+- `/tmp/eureka.log`
+- `/tmp/gateway.log`
+- `/tmp/auth.log`
+- `/tmp/agenda.log`
+- `/tmp/pagos.log`
+- `/tmp/notificaciones.log`
+
+## 🔧 Configuración
+
+### Variables de entorno importantes:
+
+```bash
+# JWT Secret (debe ser la misma en Auth Service y Gateway)
+JWT_SECRET=default_secret_change_in_production
+
+# Gmail para notificaciones
+SPRING_MAIL_USERNAME=gestinfermin@gmail.com
+SPRING_MAIL_PASSWORD=<app-password>
+```
+
+## 📚 Documentación Adicional
+
+- `PAGOS_SERVICE_DOCS.md` - Documentación del servicio de pagos
+- `API_GATEWAY_DOCS.md` - Documentación del API Gateway
+- `arquitectura.md` - Arquitectura del sistema
+- `backlog.md` - Tareas pendientes y roadmap
 
 ## 🐛 Troubleshooting
 
-### Puerto ya en uso
-```bash
-# Linux/Mac
-lsof -i :8080
-kill -9 <PID>
+### Los servicios no se registran en Eureka
+- Verifica que Eureka esté corriendo: `curl http://localhost:8761`
+- Revisa los logs de cada servicio
+- Espera 30-40 segundos después de iniciar
 
-# Windows
-netstat -ano | findstr :8080
-taskkill /PID <PID> /F
-```
+### Auth Service devuelve 403
+- Verifica que SecurityConfig permita `/api/auth/**`
+- Reinicia el Auth Service
 
-### Problemas con Docker
-```bash
-# Limpiar contenedores y volúmenes
-docker-compose down -v
-docker system prune -a
+### Emails no se envían
+- Verifica credenciales de Gmail en `.env`
+- Verifica que RabbitMQ esté corriendo: `sudo systemctl status rabbitmq-server`
 
-# Reconstruir imágenes
-docker-compose build --no-cache
-```
+### Gateway devuelve 401/403
+- Verifica que el JWT_SECRET sea el mismo en Auth y Gateway
+- El token debe enviarse como: `Authorization: Bearer <token>`
 
-### Base de datos corrupta
-```bash
-# Eliminar y recrear base de datos
-rm -f data/reservas.db
-docker-compose restart
-```
+## 👥 Equipo
 
-## 🤝 Contribuir
-
-¡Las contribuciones son bienvenidas! Por favor lee [CONTRIBUTING.md](CONTRIBUTING.md) para detalles sobre nuestro código de conducta y el proceso para enviar pull requests.
-
-### Pasos para contribuir:
-
-1. Fork el proyecto
-2. Crea tu rama de feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
-
-## 👥 Autores
-
-- **Carlos Padilla** - [CarlosPad08](https://github.com/CarlosPad08)
+Sistema desarrollado como proyecto de microservicios con Spring Boot.
 
 ## 📄 Licencia
 
-Este proyecto está bajo la Licencia MIT - ver el archivo [LICENSE](LICENSE) para más detalles.
-
-## 🙏 Agradecimientos
-
-- Spring Boot Community
-- Docker Community
-- Stripe Documentation
-- Todos los contribuidores del proyecto
-
-## 📞 Contacto
-
-- **Email**: carlospad08@example.com
-- **GitHub**: [@CarlosPad08](https://github.com/CarlosPad08)
-- **LinkedIn**: [Carlos Padilla](https://linkedin.com/in/carlospad08)
-
----
-
-⭐ Si este proyecto te resultó útil, considera darle una estrella en GitHub!
+Este proyecto es de código abierto y está disponible bajo la licencia MIT.
